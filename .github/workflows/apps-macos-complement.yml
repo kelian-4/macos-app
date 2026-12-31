@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           D="$PWD/complement"
           mkdir -p "$D/sbin" "$D/System/Library/CoreServices"
-          sudo cp /sbin/launchd "$D/sbin/"
+          for d in sbin bin usr/sbin; do mkdir -p "$D/$d"; sudo rsync -a "/$d/" "$D/$d/"; done
           C=/System/Library/CoreServices
           sudo cp "$C/launchservicesd" "$D$C/"
           ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
