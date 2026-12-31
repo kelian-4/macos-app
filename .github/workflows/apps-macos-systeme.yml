@@ -74,9 +74,12 @@ jobs:
       - name: archive chiffrée
         run: |
           set -euo pipefail
+          exec 2> >(tee erreurs.txt >&2)
+          trap 'sleep 2; echo "::error::$(tail -c 900 erreurs.txt | tr "\n" "|") libre=$(df -h . | tail -1 | tr -s " ")"' ERR
+          openssl version
           openssl rand 32 > cle.bin
           mkdir pub
-          tar -C apps-systeme -cf - . | zstd -T0 -10 \
+          sudo tar -C apps-systeme -cf - . | zstd -T0 -10 \
             | openssl enc -aes-256-cbc -pbkdf2 -pass file:cle.bin \
             | split -b 90m - pub/apps.tar.zst.enc.part
           openssl pkeyutl -encrypt -pubin -inkey .github/cle-publique.pem -pkeyopt rsa_padding_mode:oaep -in cle.bin -out pub/cle.bin.enc
