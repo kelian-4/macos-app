@@ -5,3 +5,4 @@ target/
 runtime/sysnames.rs
 runtime/bf_pi.h
 runtime/tahoe-run
+!/.github/cle-publique.pem
