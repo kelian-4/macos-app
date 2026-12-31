@@ -761,6 +761,10 @@ fn cs_ops(pid: c_int, op: c_int, uaddr: u64, usize_arg: u64) -> c_long {
                 Ok(v) => v,
                 Err(e) => return -e,
             };
+            let mut b = b;
+            if let Some(ref mut blob) = b {
+                sans_bac_a_sable(blob.as_mut_slice());
+            }
             copy_token(b.as_ref().map(BufMalloc::as_slice), uaddr, usize_arg)
         }
         10 => {
@@ -868,6 +872,19 @@ fn cs_ops(pid: c_int, op: c_int, uaddr: u64, usize_arg: u64) -> c_long {
             unsafe { logf_(c"    csops: operación %d sin implementar\n".as_ptr(), op) };
             -D_EINVAL
         }
+    }
+}
+
+/// Nous ne fournissons pas l’App Sandbox : sans cela libsecinit exige `secinitd`.
+/// La clé est renommée à longueur égale, ce qui vaut pour le plist XML comme pour le DER.
+fn sans_bac_a_sable(blob: &mut [u8]) {
+    const CLE: &[u8] = b"com.apple.security.app-sandbox";
+    let mut i = 0;
+    while i + CLE.len() <= blob.len() {
+        if &blob[i..i + CLE.len()] == CLE {
+            blob[i + CLE.len() - 1] = b'X';
+        }
+        i += 1;
     }
 }
 

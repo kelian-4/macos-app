@@ -8,6 +8,21 @@ Vérifié par exécution (conteneur Linux 6.18, rustc 1.91) :
 - `tests/sud` intercepte un appel système Darwin (Syscall User Dispatch) ;
 - `outils/recuperer.sh` déchiffre et range une fausse archive.
 
-Non vérifié : tout ce qui demande des binaires Apple. Rien n’a encore chargé Notes.
+Non vérifié à ce stade : tout ce qui demande des binaires Apple.
 
 Prochaine étape : extraction, puis `outils/lancer.sh Notes` et traiter les arrêts un par un.
+
+## Premier chargement de Notes (macOS 26.7.3, 25G342 ; noyau 6.18)
+
+Vérifié par exécution :
+- le workflow d’extraction publie `donnees-apps-macos` (3,22 Go chiffrés) ;
+- le vrai dyld charge Notes et ses frameworks depuis le cache x86_64h, Objective-C démarre.
+
+| Arrêt | Cause | Suite |
+|---|---|---|
+| 1. `Failed to look up com.apple.secinitd` | droit `app-sandbox`, aucun bac à sable fourni | franchi : droit masqué dans `csops` (`cs_ffi.rs`) |
+| 2. `Application unable to connect to launchservicesd` (erreur 141) | aucun `launchd` ni service | à faire |
+
+Conséquence de l’arrêt 1 : l’application tourne sans bac à sable, avec les droits de l’utilisateur Linux.
+
+Prochaine étape : résoudre les services (bootstrap), en comparant le vrai `launchd` (démons Apple) et un service `launchservicesd` minimal écrit par nous.
