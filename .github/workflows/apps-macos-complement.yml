@@ -24,7 +24,7 @@ jobs:
           for d in sbin bin usr/sbin; do mkdir -p "$D/$d"; sudo rsync -a "/$d/" "$D/$d/"; done
           C=/System/Library/CoreServices
           sudo cp "$C/launchservicesd" "$D$C/"
-          ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
+          sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
         run: |
