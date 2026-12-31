@@ -109,3 +109,4 @@ jobs:
             git commit -q -m "morceaux $lot"
             pousser
           done < ../lots.txt
+
