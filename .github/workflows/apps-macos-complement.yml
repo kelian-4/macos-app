@@ -1,0 +1,42 @@
+name: apps-macos-complement
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [apps-macos-systeme]
+    paths: [.github/workflows/apps-macos-complement.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  extraire:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: copier launchd et les services
+        run: |
+          set -euo pipefail
+          D="$PWD/complement"
+          mkdir -p "$D/sbin" "$D/System/Library/CoreServices"
+          sudo cp /sbin/launchd "$D/sbin/"
+          C=/System/Library/CoreServices
+          sudo cp "$C/launchservicesd" "$D$C/"
+          ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: chiffrer et publier
+        run: |
+          set -euo pipefail
+          openssl rand 32 > cle.bin
+          mkdir pub
+          sudo tar -C complement -cf - . | zstd -10 \
+            | openssl enc -aes-256-cbc -pbkdf2 -pass file:cle.bin > pub/complement.enc
+          openssl pkeyutl -encrypt -pubin -inkey .github/cle-publique.pem -pkeyopt rsa_padding_mode:oaep -in cle.bin -out pub/cle.bin.enc
+          cd pub
+          git init -q -b donnees-apps-macos-complement
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "complément chiffré"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" donnees-apps-macos-complement
