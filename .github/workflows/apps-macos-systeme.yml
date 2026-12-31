@@ -1,0 +1,108 @@
+name: apps-macos-systeme
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [apps-macos-systeme]
+    paths: [.github/workflows/apps-macos-systeme.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  extraire:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: copier Notes, Safari, dyld et le cache x86_64
+        run: |
+          set -euo pipefail
+          D="$PWD/apps-systeme"
+          mkdir -p "$D/dyld" "$D/os"
+          sw_vers | tee "$D/version.txt" >> "$GITHUB_STEP_SUMMARY"
+
+          sudo ditto /System/Applications/Notes.app "$D/Notes.app"
+          SAFARI=/System/Cryptexes/App/System/Applications/Safari.app
+          test -d "$SAFARI" || SAFARI=/Applications/Safari.app
+          sudo ditto "$SAFARI" "$D/Safari.app"
+
+          CACHE=""
+          for d in /System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld /System/Cryptexes/OS/System/Library/dyld /System/Library/dyld; do
+            if ls "$d"/dyld_shared_cache_x86_64* >/dev/null 2>&1; then CACHE="$d"; break; fi
+          done
+          test -n "$CACHE"
+          sudo cp "$CACHE"/dyld_shared_cache_x86_64* "$D/dyld/"
+          ls -lh "$D/dyld" >> "$GITHUB_STEP_SUMMARY"
+
+          # dyld et les démons ne sont pas dans le cache
+          sudo mkdir -p "$D/os/usr/lib" "$D/os/usr/libexec" "$D/os/System/Library"
+          sudo cp /usr/lib/dyld "$D/os/usr/lib/dyld"
+          sudo rsync -a /usr/libexec/ "$D/os/usr/libexec/"
+          for d in LaunchAgents LaunchDaemons; do
+            sudo rsync -a "/System/Library/$d" "$D/os/System/Library/"
+          done
+
+      - name: copier les ressources système
+        run: |
+          set -euo pipefail
+          D="$PWD/apps-systeme/os"
+          for base in /System/Library/Frameworks /System/Library/PrivateFrameworks /System/Cryptexes/OS/System/Library/Frameworks /System/Cryptexes/OS/System/Library/PrivateFrameworks; do
+            test -d "$base" || continue
+            dest="$D${base#/System/Cryptexes/OS}"
+            sudo mkdir -p "$dest"
+            sudo rsync -a --prune-empty-dirs \
+              --include='*/' \
+              --include='*.momd/***' --include='*.mom' --include='*.omo' \
+              --include='*.plist' --include='*.strings' --include='*.stringsdict' --include='*.loctable' \
+              --include='*.nib' --include='*.nib/***' --include='*.storyboardc/***' \
+              --include='*.car' --include='*.json' --include='*.js' --include='*.css' --include='*.html' \
+              --include='*.xpc/***' --include='*.appex/***' \
+              --exclude='*' "$base/" "$dest/"
+          done
+          for dir in /System/Library/CoreServices/CoreTypes.bundle /System/Library/CoreServices/CoreGlyphs.bundle /System/Library/Fonts /usr/share/icu; do
+            test -d "$dir" || continue
+            sudo mkdir -p "$D$dir"
+            sudo rsync -a "$dir/" "$D$dir/"
+          done
+          sudo mkdir -p "$D/System/Library/CoreServices"
+          sudo cp /System/Library/CoreServices/SystemVersion.plist "$D/System/Library/CoreServices/"
+          sudo chown -R "$(id -u):$(id -g)" apps-systeme
+          du -sh apps-systeme/* | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: archive chiffrée
+        run: |
+          set -euo pipefail
+          openssl rand 32 > cle.bin
+          mkdir pub
+          tar -C apps-systeme -cf - . | zstd -T0 -10 \
+            | openssl enc -aes-256-cbc -pbkdf2 -pass file:cle.bin \
+            | split -b 90m - pub/apps.tar.zst.enc.part
+          openssl pkeyutl -encrypt -pubin -inkey .github/cle-publique.pem -pkeyopt rsa_padding_mode:oaep -in cle.bin -out pub/cle.bin.enc
+          ls -lh pub
+
+      - name: publier sur la branche de données
+        run: |
+          set -euo pipefail
+          cd pub
+          git init -q -b donnees-apps-macos
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          depot="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          pousser() {
+            for essai in 1 2 3 4; do
+              git push "$@" "$depot" donnees-apps-macos && return 0
+              sleep $((essai * 20))
+            done
+            return 1
+          }
+          git add cle.bin.enc
+          git commit -q -m "apps macOS chiffrées (clé RSA du dépôt)"
+          pousser -f
+          ls apps.tar.zst.enc.part* | xargs -n 3 > ../lots.txt
+          while read -r lot; do
+            git add $lot
+            git commit -q -m "morceaux $lot"
+            pousser
+          done < ../lots.txt
