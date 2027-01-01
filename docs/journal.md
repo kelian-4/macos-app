@@ -57,3 +57,8 @@ Arrêt actuel : Notes attend `accountsd`, qui plante (SIGSEGV) dans `libunwind _
 Notes interroge désormais `com.apple.gpu`, `com.apple.opengl`, `com.apple.ImageIO`, LaunchServices (`lsd.mapdb`) et `diskarbitrationd`, puis attend sans calculer (ports en alternance). Cause à identifier.
 
 Bug séparé à traiter : la propagation d’une exception Objective-C a planté dans `__Unwind_RaiseException` (gestionnaire `rax=0x0020019008070c10`, non canonique). À reproduire : toute application qui rattrape une exception serait touchée.
+
+### Attente sur tccd (1er janvier 2027)
+Notes envoie une demande à `com.apple.tccd.system` et ne reçoit pas de réponse. Ajoutés : agent `com.apple.tccd`, `syspolicyd`, dossiers `com.apple.TCC`. Les recherches correspondantes aboutissent, mais l’attente reste. Aucune base `TCC.db` n’est ouverte d’après la trace.
+Prochain pas : décoder le contenu des messages XPC dans la trace (clés et valeurs) pour voir la demande et l’éventuelle erreur de `tccd`.
+`coreservicesd` sort de nouveau en code 78 sur ces derniers essais, à vérifier.

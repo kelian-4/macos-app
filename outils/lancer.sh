@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 APP="${1:-Notes}"; R="$(realpath donnees/racine)"; C="$(realpath donnees/cache)/dyld_shared_cache_x86_64h"; RUN="$PWD/runtime/tahoe-run"
 [ -x "$RUN" ] && [ -f "$C" ] && [ -f "$R/sbin/launchd" ] || { echo "lancer d’abord construire.sh et recuperer.sh" >&2; exit 1; }
 mkdir -p build "$R"/private/{tmp,etc,var/{db,db/diagnostics,db/uuidtext,db/dslocal/nodes/Default,folders,log/com.apple.xpc.launchd,run,root,tmp}}
+mkdir -p "$R/Library/Application Support/com.apple.TCC" "$R/Library/Preferences" "$R/private/var/root/Library/Application Support/com.apple.TCC" "$R/private/var/root/Library/Preferences" "$R/private/var/root/Library/Caches"
 for l in tmp etc var; do [ -e "$R/$l" ] || ln -s "private/$l" "$R/$l"; done
 [ -f "$R/private/etc/passwd" ] || { echo 'root:*:0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/passwd"
   echo 'root:*:0:0::0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/master.passwd"; echo 'wheel:*:0:root' > "$R/private/etc/group"; }
