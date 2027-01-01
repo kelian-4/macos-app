@@ -41,3 +41,12 @@ Vérifié par exécution :
 - mémoire : chaque processus rebasait tout le cache (OOM sur 4 Go). Avec `TAHOE_CACHE_DIR` (cache rebasé partagé), pic à 762 Mo.
 
 Restent : `coreservicesd`, `powerd`, `tccd`, `analyticsd` (exit 78), `diskarbitrationd` (SIGSEGV), `accountsd` introuvable. Ressources des frameworks pas encore installées dans la racine de test. Serveur de fenêtres : à écrire.
+
+### Services et liens (1er janvier 2027, suite)
+Franchi, vérifié par exécution :
+- codes 78 : programmes des services absents ; copiés par `outils/extraire_services.py` ;
+- plantage de `cfprefsd` (`FSEventStreamCreate` nul) : les liens symboliques des frameworks n’étaient pas extraits ;
+- `accountsd` jamais enregistré : agent limité à `Aqua` ; restriction retirée par `outils/services.py` ;
+- abandon d’`accountsd` : `libobjc-trampolines.dylib` absent ; `/usr/lib/*.dylib` ajouté au complément.
+
+Arrêt actuel : Notes attend `accountsd`, qui plante (SIGSEGV) dans `libunwind __Unwind_RaiseException`, donc en levant une exception. Hypothèse à vérifier : le déroulement de pile (infos `unwind`) fonctionne mal sous `tahoe-run`, ou l’exception signale un autre manque.
