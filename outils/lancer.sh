@@ -3,21 +3,23 @@
 # Usage : outils/lancer.sh [Notes]. Journaux dans build/. Essayé en root seulement.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="${1:-Notes}"; R="$PWD/donnees/racine"; C="$PWD/donnees/cache/dyld_shared_cache_x86_64h"; RUN="$PWD/runtime/tahoe-run"
+APP="${1:-Notes}"; R="$(realpath donnees/racine)"; C="$(realpath donnees/cache)/dyld_shared_cache_x86_64h"; RUN="$PWD/runtime/tahoe-run"
 [ -x "$RUN" ] && [ -f "$C" ] && [ -f "$R/sbin/launchd" ] || { echo "lancer d’abord construire.sh et recuperer.sh" >&2; exit 1; }
-mkdir -p build "$R"/private/{tmp,etc,var/{db,folders,log/com.apple.xpc.launchd,run,root,tmp}}
+mkdir -p build "$R"/private/{tmp,etc,var/{db,db/diagnostics,db/uuidtext,db/dslocal/nodes/Default,folders,log/com.apple.xpc.launchd,run,root,tmp}}
 for l in tmp etc var; do [ -e "$R/$l" ] || ln -s "private/$l" "$R/$l"; done
 [ -f "$R/private/etc/passwd" ] || { echo 'root:*:0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/passwd"
   echo 'root:*:0:0::0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/master.passwd"; echo 'wheel:*:0:root' > "$R/private/etc/group"; }
+python3 outils/comptes.py "$R"
 # Tous les services de macOS dépassent 4 Go de mémoire : on ne garde que la liste.
 for d in LaunchDaemons LaunchAgents; do
   L="$R/System/Library/$d"; [ -d "$L.tous" ] || { mv "$L" "$L.tous"; mkdir "$L"; }
 done
-while read -r s; do cp "$R/System/Library/LaunchDaemons.tous/$s.plist" "$R/System/Library/LaunchDaemons/" 2>/dev/null || echo "service absent : $s"; done < outils/services.txt
+while read -r s; do f="$R/System/Library/LaunchDaemons.tous/$s.plist"; [ -f "$f" ] || f="$R/System/Library/LaunchAgents.tous/$s.plist"; cp "$f" "$R/System/Library/LaunchDaemons/" 2>/dev/null || echo "service absent : $s"; done < outils/services.txt
 if [ "$(id -u)" = 0 ]; then U=(--pid --fork --mount --mount-proc); N=(--mount --pid)
 else U=(--pid --fork --user --map-root-user --mount-proc); N=(--user --mount --pid --preserve-credentials); fi
-E_=(PATH=/usr/bin:/bin HOME=/var/root USER=root LOGNAME=root TAHOE_ROOT="$R")
-env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/launchd.log" TAHOE_FD2LOG=1 TAHOE_STUB_EXEC=/sbin/mount,/usr/libexec/tzinit \
+mkdir -p build/cache-rebase
+E_=(PATH=/usr/bin:/bin HOME=/var/root USER=root LOGNAME=root TAHOE_ROOT="$R" TAHOE_CACHE_DIR="$PWD/build/cache-rebase")
+env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/launchd.log" TAHOE_FD2LOG=1 ${TRACE:+TAHOE_TRACE=1} TAHOE_STUB_EXEC=/sbin/mount,/usr/libexec/tzinit \
   setsid unshare "${U[@]}" "$RUN" "$C" "$R/usr/lib/dyld" "$R/sbin/launchd" </dev/null >/dev/null 2>&1 &
 trap 'pkill -9 -x tahoe-run || true; rm -f /dev/shm/tahoe* /dev/shm/sem.tahoe*' EXIT
 sleep "${ATTENTE:-20}"
