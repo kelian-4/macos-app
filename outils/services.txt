@@ -20,3 +20,5 @@ com.apple.accountsd
 com.apple.pboard
 com.apple.tccd
 com.apple.security.syspolicy
+com.apple.fontd.useragent
+com.apple.trustd
