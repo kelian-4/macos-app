@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [apps-macos-systeme]
-    paths: [.github/workflows/apps-macos-complement.yml]
+    paths: [.github/workflows/apps-macos-complement.yml, outils/extraire_services.py, outils/services.txt]
 
 permissions:
   contents: write
