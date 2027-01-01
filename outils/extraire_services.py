@@ -12,11 +12,12 @@ for plist in glob.glob("/System/Library/Launch*/*.plist"):
     if not prog or not pathlib.Path(prog).exists():
         print("sans programme :", plist, prog)
         continue
+    # Chemin réel : recréer un dossier là où macOS a un lien bloquerait la copie des liens.
+    reel = pathlib.Path(prog).resolve()
     # Le bundle le plus externe porte aussi l’Info.plist et les ressources ; un framework entier est inutile.
-    parties = pathlib.Path(prog).parts
-    fin = next((i for i, p in enumerate(parties) if p.endswith((".app", ".bundle", ".xpc"))), None)
-    src = str(pathlib.Path(*parties[: fin + 1])) if fin is not None else prog
-    print("copie", src)
-    # Le programme peut être un lien (coreservicesd) : copier aussi sa cible.
-    cibles = {src, str(pathlib.Path(prog).resolve())}
-    subprocess.run(["sudo", "rsync", "-aR", *sorted(cibles), dest + "/"], check=True)
+    fin = next((i for i, p in enumerate(reel.parts) if p.endswith((".app", ".bundle", ".xpc"))), None)
+    src = str(pathlib.Path(*reel.parts[: fin + 1])) if fin is not None else str(reel)
+    # Un programme qui est lui-même un lien (coreservicesd) garde son lien.
+    sources = [src] + ([prog] if pathlib.Path(prog).is_symlink() else [])
+    print("copie", sources)
+    subprocess.run(["sudo", "rsync", "-aR", *sources, dest + "/"], check=True)
