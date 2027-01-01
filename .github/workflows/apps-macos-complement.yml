@@ -19,6 +19,7 @@ jobs:
       - name: copier launchd et les services
         run: |
           set -euo pipefail
+          trap 'echo "::error::ligne $LINENO : $BASH_COMMAND $(tail -c 500 /tmp/err 2>/dev/null | tr "\n" "|")"' ERR
           D="$PWD/complement"
           mkdir -p "$D/sbin" "$D/System/Library/CoreServices"
           for d in sbin bin usr/sbin; do mkdir -p "$D/$d"; sudo rsync -a "/$d/" "$D/$d/"; done
