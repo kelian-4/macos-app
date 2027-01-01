@@ -24,6 +24,10 @@ jobs:
           for d in sbin bin usr/sbin; do mkdir -p "$D/$d"; sudo rsync -a "/$d/" "$D/$d/"; done
           C=/System/Library/CoreServices
           sudo cp "$C/launchservicesd" "$D$C/"
+          for d in /System/Library/OpenDirectory /System/Library/Security /System/Library/Frameworks/Security.framework /System/Library/Frameworks/OpenDirectory.framework; do
+            test -d "$d" || continue
+            sudo mkdir -p "$D$d"; sudo rsync -a "$d/" "$D$d/"
+          done
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
