@@ -28,6 +28,7 @@ jobs:
             test -d "$d" || continue
             sudo mkdir -p "$D$d"; sudo rsync -a "$d/" "$D$d/"
           done
+          python3 outils/extraire_services.py "$D"
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
