@@ -9,3 +9,7 @@
 
 Wayland uniquement : un second pilote doublerait le travail de fenêtres et d’entrées.
 Règle : implémenter le comportement général d’un framework, jamais un cas propre à une application.
+
+## Mémoire
+Contrainte : tenir sur une machine de 4 Go. Mesuré le 1er janvier 2027 (Notes en attente, sans fenêtre) : pic d’environ 760 Mo utilisés sur la machine entière. À surveiller à chaque ajout de service.
+Le cache rebasé partagé (`TAHOE_CACHE_DIR`) est indispensable : sans lui, chaque processus recopie le cache en mémoire privée et 4 Go ne suffisent pas.
