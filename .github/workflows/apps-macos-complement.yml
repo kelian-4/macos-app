@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [apps-macos-systeme]
-    paths: [.github/workflows/apps-macos-complement.yml, outils/extraire_services.py, outils/services.txt]
+    paths: [.github/workflows/apps-macos-complement.yml, outils/extraire_services.py, outils/services.txt, "tests/exception/**"]
 
 permissions:
   contents: write
@@ -39,6 +39,9 @@ jobs:
             test -d "$d" || continue
             sudo mkdir -p "$D$d"; sudo rsync -a --exclude='*.lproj/*.strings' "$d/" "$D$d/"
           done
+          sudo mkdir -p "$D/tests"
+          sudo clang++ -arch x86_64 -o "$D/tests/exc_cpp" tests/exception/cpp.cpp
+          sudo clang -arch x86_64 -framework Foundation -o "$D/tests/exc_objc" tests/exception/objc.m
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
