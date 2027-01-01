@@ -62,3 +62,14 @@ Bug séparé à traiter : la propagation d’une exception Objective-C a planté
 Notes envoie une demande à `com.apple.tccd.system` et ne reçoit pas de réponse. Ajoutés : agent `com.apple.tccd`, `syspolicyd`, dossiers `com.apple.TCC`. Les recherches correspondantes aboutissent, mais l’attente reste. Aucune base `TCC.db` n’est ouverte d’après la trace.
 Prochain pas : décoder le contenu des messages XPC dans la trace (clés et valeurs) pour voir la demande et l’éventuelle erreur de `tccd`.
 `coreservicesd` sort de nouveau en code 78 sur ces derniers essais, à vérifier.
+
+### Notes atteint le serveur de fenêtres (1er janvier 2027)
+Vérifié par exécution :
+- l’attente sur `tccd` venait de `coreservicesd` absent (lien copié sans sa cible) ;
+- `SystemAppearance.bundle` ajouté : `+[NSAppearance _aquaAppearance]` passe ;
+- `-[NSApplication init]` avance ; Notes cherche `com.apple.windowserver`, `com.apple.windowserver.active` et `com.apple.dock.server`, absents.
+
+Prochaines étapes :
+1. Écrire notre serveur pour ces services (frontière SkyLight), en commençant par journaliser les messages reçus.
+2. Corriger la propagation d’exception : plantage dans `__Unwind_RaiseException` (`rip=0x7ff812e6b4b0`), de nouveau observé après la recherche du serveur de fenêtres. Il masque la cause réelle des exceptions.
+3. `xtyped` sort en code 78 (programme absent).
