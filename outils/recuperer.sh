@@ -16,4 +16,8 @@ mkdir -p donnees/racine/System/Applications donnees/racine/Applications
 mv donnees/brut/Notes.app donnees/racine/System/Applications/
 mv donnees/brut/Safari.app donnees/racine/Applications/
 mv donnees/brut/dyld donnees/cache
+# Complément : launchd, sbin, bin et launchservicesd.
+git clone -q --depth 1 -b donnees-apps-macos-complement "${DEPOT:-https://github.com/kelian-4/macos-app}" "$T/c"
+openssl pkeyutl -decrypt -inkey "$CLE" -pkeyopt rsa_padding_mode:oaep -in "$T/c/cle.bin.enc" -out "$T/c/cle.bin"
+openssl enc -d -aes-256-cbc -pbkdf2 -pass "file:$T/c/cle.bin" -in "$T/c/complement.enc" | zstd -d | tar -C donnees/racine -xf -
 echo "prêt : donnees/"
