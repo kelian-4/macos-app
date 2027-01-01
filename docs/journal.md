@@ -50,3 +50,10 @@ Franchi, vérifié par exécution :
 - abandon d’`accountsd` : `libobjc-trampolines.dylib` absent ; `/usr/lib/*.dylib` ajouté au complément.
 
 Arrêt actuel : Notes attend `accountsd`, qui plante (SIGSEGV) dans `libunwind __Unwind_RaiseException`, donc en levant une exception. Hypothèse à vérifier : le déroulement de pile (infos `unwind`) fonctionne mal sous `tahoe-run`, ou l’exception signale un autre manque.
+
+### accountsd réparé (1er janvier 2027)
+`accountsd` ne plantait que faute de son modèle CoreData (`.momd`), non installé dans la racine de test. Avec les modèles et `Info.plist` des frameworks : aucun service ne sort en erreur, aucune recherche de Notes ou d’accountsd n’échoue.
+
+Notes interroge désormais `com.apple.gpu`, `com.apple.opengl`, `com.apple.ImageIO`, LaunchServices (`lsd.mapdb`) et `diskarbitrationd`, puis attend sans calculer (ports en alternance). Cause à identifier.
+
+Bug séparé à traiter : la propagation d’une exception Objective-C a planté dans `__Unwind_RaiseException` (gestionnaire `rax=0x0020019008070c10`, non canonique). À reproduire : toute application qui rattrape une exception serait touchée.
