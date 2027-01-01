@@ -41,3 +41,24 @@ Vérifié par exécution :
 - mémoire : chaque processus rebasait tout le cache (OOM sur 4 Go). Avec `TAHOE_CACHE_DIR` (cache rebasé partagé), pic à 762 Mo.
 
 Restent : `coreservicesd`, `powerd`, `tccd`, `analyticsd` (exit 78), `diskarbitrationd` (SIGSEGV), `accountsd` introuvable. Ressources des frameworks pas encore installées dans la racine de test. Serveur de fenêtres : à écrire.
+
+### Services et liens (1er janvier 2027, suite)
+Franchi, vérifié par exécution :
+- codes 78 : programmes des services absents ; copiés par `outils/extraire_services.py` ;
+- plantage de `cfprefsd` (`FSEventStreamCreate` nul) : les liens symboliques des frameworks n’étaient pas extraits ;
+- `accountsd` jamais enregistré : agent limité à `Aqua` ; restriction retirée par `outils/services.py` ;
+- abandon d’`accountsd` : `libobjc-trampolines.dylib` absent ; `/usr/lib/*.dylib` ajouté au complément.
+
+Arrêt actuel : Notes attend `accountsd`, qui plante (SIGSEGV) dans `libunwind __Unwind_RaiseException`, donc en levant une exception. Hypothèse à vérifier : le déroulement de pile (infos `unwind`) fonctionne mal sous `tahoe-run`, ou l’exception signale un autre manque.
+
+### accountsd réparé (1er janvier 2027)
+`accountsd` ne plantait que faute de son modèle CoreData (`.momd`), non installé dans la racine de test. Avec les modèles et `Info.plist` des frameworks : aucun service ne sort en erreur, aucune recherche de Notes ou d’accountsd n’échoue.
+
+Notes interroge désormais `com.apple.gpu`, `com.apple.opengl`, `com.apple.ImageIO`, LaunchServices (`lsd.mapdb`) et `diskarbitrationd`, puis attend sans calculer (ports en alternance). Cause à identifier.
+
+Bug séparé à traiter : la propagation d’une exception Objective-C a planté dans `__Unwind_RaiseException` (gestionnaire `rax=0x0020019008070c10`, non canonique). À reproduire : toute application qui rattrape une exception serait touchée.
+
+### Attente sur tccd (1er janvier 2027)
+Notes envoie une demande à `com.apple.tccd.system` et ne reçoit pas de réponse. Ajoutés : agent `com.apple.tccd`, `syspolicyd`, dossiers `com.apple.TCC`. Les recherches correspondantes aboutissent, mais l’attente reste. Aucune base `TCC.db` n’est ouverte d’après la trace.
+Prochain pas : décoder le contenu des messages XPC dans la trace (clés et valeurs) pour voir la demande et l’éventuelle erreur de `tccd`.
+`coreservicesd` sort de nouveau en code 78 sur ces derniers essais, à vérifier.

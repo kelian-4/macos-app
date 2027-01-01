@@ -18,3 +18,5 @@ com.apple.powerd
 com.apple.containermanagerd
 com.apple.accountsd
 com.apple.pboard
+com.apple.tccd
+com.apple.security.syspolicy

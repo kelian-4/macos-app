@@ -2218,6 +2218,7 @@ pub unsafe extern "C" fn mach_rx_message(
     if unsafe { trace_all != 0 } {
         // SAFETY: formato literal.
         unsafe { logf_(c"    mach_msg: recibe en 0x%x id=%d (%u bytes) -> 0x%lx\n".as_ptr(), rcv_name, h.id, size, res) };
+        tracer_xpc(c"recu", rcv_name, msg);
     }
     // SAFETY: consulta `msg_trace`.
     if unsafe { msg_trace() != 0 } {
@@ -2351,6 +2352,25 @@ fn mtr_on() -> bool {
     on
 }
 
+/// Écrit les chaînes (clés et valeurs textuelles) d’un message XPC, reconnu à sa marque `CPX@`.
+fn tracer_xpc(sens: &core::ffi::CStr, port: u32, msg: &[u8]) {
+    let Some(debut) = msg.windows(4).position(|w| w == b"CPX@") else {
+        return;
+    };
+    let mut ligne = [0u8; 700];
+    let mut n = 0;
+    for mot in msg[debut + 4..].split(|&c| !(0x20..0x7f).contains(&c)).filter(|m| m.len() >= 3) {
+        if n + mot.len() + 1 > ligne.len() {
+            break;
+        }
+        ligne[n..n + mot.len()].copy_from_slice(mot);
+        ligne[n + mot.len()] = b' ';
+        n += mot.len() + 1;
+    }
+    // SAFETY: format littéral, longueur bornée par le tampon.
+    unsafe { logf_(c"    XPC <%d> %s port=0x%x %.*s\n".as_ptr(), pid_actual(), sens.as_ptr(), port, n as c_int, ligne.as_ptr()) };
+}
+
 /// # Safety
 /// `c` es un puntero válido a `struct ctx` entregado por el despachador SIGSYS.
 unsafe extern "C" fn mach_msg2(c: *mut Ctx) -> c_long {
@@ -2445,13 +2465,7 @@ unsafe extern "C" fn mach_msg2(c: *mut Ctx) -> c_long {
         }
     }
     if trace_mig {
-        // Noms de services contenus dans le message (recherches bootstrap, XPC).
-        for nom in req.split(|&c| !(c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))) {
-            if nom.starts_with(b"com.apple.") {
-                // SAFETY: format littéral, longueur bornée par la tranche.
-                unsafe { logf_(c"    MIG_NOM id=%d port=0x%x %.*s\n".as_ptr(), h.id, h.local, nom.len() as c_int, nom.as_ptr()) };
-            }
-        }
+        tracer_xpc(c"envoi", h.local, req);
     }
     if mtr {
         // SAFETY: formato literal.
