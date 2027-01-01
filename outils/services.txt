@@ -11,10 +11,8 @@ com.apple.containermanagerd
 com.apple.runningboardd
 com.apple.configd
 com.apple.tccd.system
-com.apple.analyticsd
 com.apple.containermanagerd.system
 com.apple.coreservicesd
-com.apple.diskarbitrationd
 com.apple.bsd.dirhelper
 com.apple.powerd
 com.apple.containermanagerd
