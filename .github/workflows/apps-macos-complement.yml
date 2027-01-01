@@ -29,6 +29,9 @@ jobs:
             sudo mkdir -p "$D$d"; sudo rsync -a "$d/" "$D$d/"
           done
           python3 outils/extraire_services.py "$D"
+          # Les liens des frameworks (Versions/Current…) sont écartés par les filtres rsync.
+          (cd / && sudo find System/Library/Frameworks System/Library/PrivateFrameworks -type l -print0 \
+            | sudo tar --null -cf - -T -) | sudo tar -C "$D" -xf -
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
