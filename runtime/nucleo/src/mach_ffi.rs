@@ -2444,6 +2444,15 @@ unsafe extern "C" fn mach_msg2(c: *mut Ctx) -> c_long {
             );
         }
     }
+    if trace_mig {
+        // Noms de services contenus dans le message (recherches bootstrap, XPC).
+        for nom in req.split(|&c| !(c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))) {
+            if nom.starts_with(b"com.apple.") {
+                // SAFETY: format littéral, longueur bornée par la tranche.
+                unsafe { logf_(c"    MIG_NOM id=%d port=0x%x %.*s\n".as_ptr(), h.id, h.local, nom.len() as c_int, nom.as_ptr()) };
+            }
+        }
+    }
     if mtr {
         // SAFETY: formato literal.
         let rpid = if kobject { 0 } else { unsafe { port_rpid(h.remote) } };
