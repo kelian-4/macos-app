@@ -34,6 +34,11 @@ jobs:
             | sudo tar --null -cf - -T -) | sudo tar -C "$D" -xf -
           # Bibliothèques absentes du cache (ex. libobjc-trampolines.dylib).
           sudo mkdir -p "$D/usr/lib"; sudo find /usr/lib -maxdepth 1 -name '*.dylib' -exec cp -P {} "$D/usr/lib/" \;
+          # Apparences Aqua et ressources d’interface.
+          for d in /System/Library/CoreServices/SystemAppearance.bundle /System/Library/CoreServices/SystemVersion.bundle /System/Library/Frameworks/AppKit.framework /System/Library/PrivateFrameworks/CoreUI.framework /System/Library/PrivateFrameworks/HIServices.framework; do
+            test -d "$d" || continue
+            sudo mkdir -p "$D$d"; sudo rsync -a --exclude='*.lproj/*.strings' "$d/" "$D$d/"
+          done
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
