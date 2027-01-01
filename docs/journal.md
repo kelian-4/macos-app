@@ -26,3 +26,9 @@ Vérifié par exécution :
 Conséquence de l’arrêt 1 : l’application tourne sans bac à sable, avec les droits de l’utilisateur Linux.
 
 Prochaine étape : résoudre les services (bootstrap), en comparant le vrai `launchd` (démons Apple) et un service `launchservicesd` minimal écrit par nous.
+
+| 2. `launchservicesd` introuvable | pas de `launchd` | franchi : vrai `launchd` en PID 1, `TAHOE_STUB_EXEC` pour `mount` et `tzinit` |
+| (démarrage) mémoire épuisée sur 4 Go | ~400 services lancés | franchi : liste réduite (`outils/services.txt`) |
+| 3. Notes attend une réponse XPC, sans planter | `securityd` (SIGABRT) et `opendirectoryd` (exit 132) échouent ; lien avec l’attente supposé | à faire |
+
+`/var/db/dslocal` (comptes) n’est pas extrait : cause possible pour `opendirectoryd`, non vérifiée.

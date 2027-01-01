@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
-# Usage : outils/lancer.sh [Notes|Safari]. Journal dans build/<app>.log
+# Démarre le launchd de macOS avec les services de outils/services.txt, puis l’application.
+# Usage : outils/lancer.sh [Notes]. Journaux dans build/. Essayé en root seulement.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="${1:-Notes}"
-RACINE="$PWD/donnees/racine"
-CACHE="$PWD/donnees/cache/dyld_shared_cache_x86_64h"
-[ -f "$CACHE" ] || CACHE="$PWD/donnees/cache/dyld_shared_cache_x86_64"
-BIN="$RACINE/System/Applications/$APP.app/Contents/MacOS/$APP"
-[ -f "$BIN" ] || BIN="$RACINE/Applications/$APP.app/Contents/MacOS/$APP"
-for f in "$CACHE" "$BIN" runtime/tahoe-run; do
-  [ -f "$f" ] || { echo "manquant : $f" >&2; exit 1; }
+APP="${1:-Notes}"; R="$PWD/donnees/racine"; C="$PWD/donnees/cache/dyld_shared_cache_x86_64h"; RUN="$PWD/runtime/tahoe-run"
+[ -x "$RUN" ] && [ -f "$C" ] && [ -f "$R/sbin/launchd" ] || { echo "lancer d’abord construire.sh et recuperer.sh" >&2; exit 1; }
+mkdir -p build "$R"/private/{tmp,etc,var/{db,folders,log/com.apple.xpc.launchd,run,root,tmp}}
+for l in tmp etc var; do [ -e "$R/$l" ] || ln -s "private/$l" "$R/$l"; done
+[ -f "$R/private/etc/passwd" ] || { echo 'root:*:0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/passwd"
+  echo 'root:*:0:0::0:0:System Administrator:/var/root:/bin/sh' > "$R/private/etc/master.passwd"; echo 'wheel:*:0:root' > "$R/private/etc/group"; }
+# Tous les services de macOS dépassent 4 Go de mémoire : on ne garde que la liste.
+for d in LaunchDaemons LaunchAgents; do
+  L="$R/System/Library/$d"; [ -d "$L.tous" ] || { mv "$L" "$L.tous"; mkdir "$L"; }
 done
-mkdir -p build
-TAHOE_ROOT="$RACINE" TAHOE_LOGFILE="$PWD/build/$APP.log" \
-  runtime/tahoe-run "$CACHE" "$RACINE/usr/lib/dyld" "$BIN"
+while read -r s; do cp "$R/System/Library/LaunchDaemons.tous/$s.plist" "$R/System/Library/LaunchDaemons/" 2>/dev/null || echo "service absent : $s"; done < outils/services.txt
+if [ "$(id -u)" = 0 ]; then U=(--pid --fork --mount --mount-proc); N=(--mount --pid)
+else U=(--pid --fork --user --map-root-user --mount-proc); N=(--user --mount --pid --preserve-credentials); fi
+E_=(PATH=/usr/bin:/bin HOME=/var/root USER=root LOGNAME=root TAHOE_ROOT="$R")
+env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/launchd.log" TAHOE_FD2LOG=1 TAHOE_STUB_EXEC=/sbin/mount,/usr/libexec/tzinit \
+  setsid unshare "${U[@]}" "$RUN" "$C" "$R/usr/lib/dyld" "$R/sbin/launchd" </dev/null >/dev/null 2>&1 &
+trap 'pkill -9 -x tahoe-run || true; rm -f /dev/shm/tahoe* /dev/shm/sem.tahoe*' EXIT
+sleep "${ATTENTE:-20}"
+L=""; for p in $(pgrep -x tahoe-run); do grep -q '^NSpid:.*[[:space:]]1$' "/proc/$p/status" && { L=$p; break; }; done
+[ -n "$L" ] || { echo "launchd s’est arrêté, voir build/launchd.log" >&2; exit 1; }
+REG="$(cat /proc/"$L"/task/*/maps 2>/dev/null | grep -o '/dev/shm/tahoe-ports-[0-9a-f]*' | head -1)"
+T="$(ls "/proc/$L/task" | grep -vx "$L" | head -1)"
+BIN="$R/System/Applications/$APP.app/Contents/MacOS/$APP"
+env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/$APP.log" TAHOE_PORTS="$REG" TAHOE_PORTS_OWNER="${REG#/dev/shm/tahoe-ports-}" \
+  nsenter -t "${T:-$L}" "${N[@]}" -- "$RUN" "$C" "$R/usr/lib/dyld" "$BIN"
