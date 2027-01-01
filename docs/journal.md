@@ -73,3 +73,9 @@ Prochaines étapes :
 1. Écrire notre serveur pour ces services (frontière SkyLight), en commençant par journaliser les messages reçus.
 2. Corriger la propagation d’exception : plantage dans `__Unwind_RaiseException` (`rip=0x7ff812e6b4b0`), de nouveau observé après la recherche du serveur de fenêtres. Il masque la cause réelle des exceptions.
 3. `xtyped` sort en code 78 (programme absent).
+
+### Enquête sur le bug d’exception (non résolu)
+- Les emplacements de personnalité de libobjc, libc++abi, CoreFoundation et AppKit sont correctement rebasés dans la copie en mémoire partagée : la slide n’est pas en cause pour eux.
+- La valeur fautive (`0x0020019008070c10`) n’existe dans le cache qu’au milieu du code de libdispatch (`0x7ff802d189d6`, non alignée) ; aucune table de personnalité compacte d’une image du cache ne désigne cette adresse.
+- Restent à examiner : le cadre de l’exécutable principal, les entrées DWARF (`__eh_frame`), et la réponse de `_dyld_find_unwind_sections`.
+- Prochaine étape : un petit programme Mach-O qui lève et rattrape une exception, compilé sur le runner macOS, pour isoler le bug.
