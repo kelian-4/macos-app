@@ -40,8 +40,10 @@ jobs:
             sudo mkdir -p "$D$d"; sudo rsync -a --exclude='*.lproj/*.strings' "$d/" "$D$d/"
           done
           sudo mkdir -p "$D/tests"
-          sudo clang++ -arch x86_64 -o "$D/tests/exc_cpp" tests/exception/cpp.cpp
-          sudo clang -arch x86_64 -framework Foundation -o "$D/tests/exc_objc" tests/exception/objc.m
+          xcrun clang++ -arch x86_64 -o /tmp/exc_cpp tests/exception/cpp.cpp 2>/tmp/err || { echo "::error::$(tr "\n" "|" </tmp/err)"; exit 1; }
+          sudo cp /tmp/exc_cpp "$D/tests/"
+          xcrun clang -arch x86_64 -framework Foundation -o /tmp/exc_objc tests/exception/objc.m 2>/tmp/err || { echo "::error::$(tr "\n" "|" </tmp/err)"; exit 1; }
+          sudo cp /tmp/exc_objc "$D/tests/"
           sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
