@@ -17,4 +17,6 @@ for plist in glob.glob("/System/Library/Launch*/*.plist"):
     fin = next((i for i, p in enumerate(parties) if p.endswith((".app", ".bundle", ".xpc"))), None)
     src = str(pathlib.Path(*parties[: fin + 1])) if fin is not None else prog
     print("copie", src)
-    subprocess.run(["sudo", "rsync", "-aR", src, dest + "/"], check=True)
+    # Le programme peut être un lien (coreservicesd) : copier aussi sa cible.
+    cibles = {src, str(pathlib.Path(prog).resolve())}
+    subprocess.run(["sudo", "rsync", "-aR", *sorted(cibles), dest + "/"], check=True)
