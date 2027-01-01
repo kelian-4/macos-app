@@ -14,7 +14,7 @@ python3 outils/comptes.py "$R"
 for d in LaunchDaemons LaunchAgents; do
   L="$R/System/Library/$d"; [ -d "$L.tous" ] || { mv "$L" "$L.tous"; mkdir "$L"; }
 done
-while read -r s; do f="$R/System/Library/LaunchDaemons.tous/$s.plist"; [ -f "$f" ] || f="$R/System/Library/LaunchAgents.tous/$s.plist"; cp "$f" "$R/System/Library/LaunchDaemons/" 2>/dev/null || echo "service absent : $s"; done < outils/services.txt
+python3 outils/services.py "$R"
 if [ "$(id -u)" = 0 ]; then U=(--pid --fork --mount --mount-proc); N=(--mount --pid)
 else U=(--pid --fork --user --map-root-user --mount-proc); N=(--user --mount --pid --preserve-credentials); fi
 mkdir -p build/cache-rebase
@@ -28,5 +28,5 @@ L=""; for p in $(pgrep -x tahoe-run); do grep -q '^NSpid:.*[[:space:]]1$' "/proc
 REG="$(cat /proc/"$L"/task/*/maps 2>/dev/null | grep -o '/dev/shm/tahoe-ports-[0-9a-f]*' | head -1)"
 T="$(ls "/proc/$L/task" | grep -vx "$L" | head -1)"
 BIN="$R/System/Applications/$APP.app/Contents/MacOS/$APP"
-env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/$APP.log" TAHOE_PORTS="$REG" TAHOE_PORTS_OWNER="${REG#/dev/shm/tahoe-ports-}" \
+env -i "${E_[@]}" TAHOE_LOGFILE="$PWD/build/$APP.log" ${TRACE_APP:+TAHOE_TRACE=1} TAHOE_PORTS="$REG" TAHOE_PORTS_OWNER="${REG#/dev/shm/tahoe-ports-}" \
   nsenter -t "${T:-$L}" "${N[@]}" -- "$RUN" "$C" "$R/usr/lib/dyld" "$BIN"
