@@ -62,3 +62,20 @@ Bug séparé à traiter : la propagation d’une exception Objective-C a planté
 Notes envoie une demande à `com.apple.tccd.system` et ne reçoit pas de réponse. Ajoutés : agent `com.apple.tccd`, `syspolicyd`, dossiers `com.apple.TCC`. Les recherches correspondantes aboutissent, mais l’attente reste. Aucune base `TCC.db` n’est ouverte d’après la trace.
 Prochain pas : décoder le contenu des messages XPC dans la trace (clés et valeurs) pour voir la demande et l’éventuelle erreur de `tccd`.
 `coreservicesd` sort de nouveau en code 78 sur ces derniers essais, à vérifier.
+
+### Notes atteint le serveur de fenêtres (1er janvier 2027)
+Vérifié par exécution :
+- l’attente sur `tccd` venait de `coreservicesd` absent (lien copié sans sa cible) ;
+- `SystemAppearance.bundle` ajouté : `+[NSAppearance _aquaAppearance]` passe ;
+- `-[NSApplication init]` avance ; Notes cherche `com.apple.windowserver`, `com.apple.windowserver.active` et `com.apple.dock.server`, absents.
+
+Prochaines étapes :
+1. Écrire notre serveur pour ces services (frontière SkyLight), en commençant par journaliser les messages reçus.
+2. Corriger la propagation d’exception : plantage dans `__Unwind_RaiseException` (`rip=0x7ff812e6b4b0`), de nouveau observé après la recherche du serveur de fenêtres. Il masque la cause réelle des exceptions.
+3. `xtyped` sort en code 78 (programme absent).
+
+### Enquête sur le bug d’exception (non résolu)
+- Les emplacements de personnalité de libobjc, libc++abi, CoreFoundation et AppKit sont correctement rebasés dans la copie en mémoire partagée : la slide n’est pas en cause pour eux.
+- La valeur fautive (`0x0020019008070c10`) n’existe dans le cache qu’au milieu du code de libdispatch (`0x7ff802d189d6`, non alignée) ; aucune table de personnalité compacte d’une image du cache ne désigne cette adresse.
+- Restent à examiner : le cadre de l’exécutable principal, les entrées DWARF (`__eh_frame`), et la réponse de `_dyld_find_unwind_sections`.
+- Prochaine étape : un petit programme Mach-O qui lève et rattrape une exception, compilé sur le runner macOS, pour isoler le bug.
