@@ -47,6 +47,11 @@ jobs:
           sudo cp /tmp/exc_objc "$D/tests/"
           xcrun clang -arch x86_64 -o /tmp/fenetres serveur/fenetres.c 2>/tmp/err || { echo "::error::$(tr "\n" "|" </tmp/err)"; exit 1; }
           sudo mkdir -p "$D/usr/local/bin"; sudo cp /tmp/fenetres "$D/usr/local/bin/"
+          # Polices (ATS) et profils de bac à sable, que certains démons exigent au démarrage.
+          for d in /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework /System/Library/Sandbox/Profiles /usr/share/sandbox; do
+            test -d "$d" || continue
+            sudo mkdir -p "$D$d"; sudo rsync -a "$d/" "$D$d/"
+          done
           sudo du -sh "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
