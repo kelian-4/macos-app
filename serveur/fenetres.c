@@ -115,6 +115,27 @@ static void repondre_bloc_vide(const mach_msg_header_t *d) {
     envoyer(&r.h);
 }
 
+#pragma pack(push, 4)
+typedef struct {
+    mach_msg_header_t h;
+    mach_msg_body_t corps;
+    mach_msg_port_descriptor_t ports[3];
+} reponse_trois_ports;
+#pragma pack(pop)
+
+// État des écrans : trois zones partagées, pour l’instant à zéro.
+static void repondre_etat_ecrans(const mach_msg_header_t *d) {
+    reponse_trois_ports r = {0};
+    entete(&r.h, d, sizeof r);
+    r.corps.msgh_descriptor_count = 3;
+    for (int i = 0; i < 3; i++) {
+        r.ports[i].name = memoire_partagee(1 << 20);
+        r.ports[i].disposition = MACH_MSG_TYPE_COPY_SEND;
+        r.ports[i].type = MACH_MSG_PORT_DESCRIPTOR;
+    }
+    envoyer(&r.h);
+}
+
 int main(void) {
     const char *noms[] = {"com.apple.windowserver", "com.apple.windowserver.active"};
     mach_port_t lot = MACH_PORT_NULL;
@@ -142,13 +163,15 @@ int main(void) {
             continue;
         }
         if (in.h.msgh_id == 34003) { repondre_bloc_vide(&in.h); continue; }  // état des écrans
+        if (in.h.msgh_id == 34006) { repondre_etat_ecrans(&in.h); continue; }  // initDisplayState
         mig_reply_error_t rep = {0};
         rep.Head.msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(in.h.msgh_bits), 0);
         rep.Head.msgh_remote_port = in.h.msgh_remote_port;
         rep.Head.msgh_id = in.h.msgh_id + 100;
         rep.Head.msgh_size = sizeof rep;
         rep.NDR = NDR_record;
-        rep.RetCode = MIG_BAD_ID;
+        // 30378 (_CGSSetProcessNotifyInterests) n’attend qu’un succès.
+        rep.RetCode = in.h.msgh_id == 30378 ? KERN_SUCCESS : MIG_BAD_ID;
         mach_msg(&rep.Head, MACH_SEND_MSG, sizeof rep, 0, MACH_PORT_NULL, 0, MACH_PORT_NULL);
     }
 }
