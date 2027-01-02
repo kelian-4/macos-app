@@ -79,3 +79,8 @@ Prochaines étapes :
 - La valeur fautive (`0x0020019008070c10`) n’existe dans le cache qu’au milieu du code de libdispatch (`0x7ff802d189d6`, non alignée) ; aucune table de personnalité compacte d’une image du cache ne désigne cette adresse.
 - Restent à examiner : le cadre de l’exécutable principal, les entrées DWARF (`__eh_frame`), et la réponse de `_dyld_find_unwind_sections`.
 - Prochaine étape : un petit programme Mach-O qui lève et rattrape une exception, compilé sur le runner macOS, pour isoler le bug.
+
+### Premier contact avec notre serveur de fenêtres (2 janvier 2027)
+`serveur/fenetres.c` enregistre `com.apple.windowserver` et `.active` ; Notes lui envoie les messages MIG 29010 puis 29000 (24 octets) et recommence après `MIG_BAD_ID`. Prochain pas : lire les stubs MIG de SkyLight pour répondre à ces deux messages.
+
+Le plantage de déroulement vient du gestionnaire de `_dispatch_client_callout` (valeur non canonique) : une exception sortant d’un bloc `dispatch` est fatale de toute façon, il masque seulement son message.
