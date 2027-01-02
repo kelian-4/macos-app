@@ -163,7 +163,8 @@ int main(void) {
             continue;
         }
         if (in.h.msgh_id == 32000) {  // _SLSNewConnection
-            repondre_deux_ports(&in.h, port_servi(lot), port_servi(lot), 64);
+            // Premier port : mémoire de session (SLSPackagesSessionShmem), second : connexion.
+            repondre_deux_ports(&in.h, memoire_partagee(1 << 20), port_servi(lot), 64);
             continue;
         }
         if (in.h.msgh_id == 34003) { repondre_bloc_vide(&in.h); continue; }  // état des écrans
