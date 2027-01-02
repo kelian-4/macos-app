@@ -88,3 +88,7 @@ Le plantage de déroulement vient du gestionnaire de `_dispatch_client_callout` 
 ### Connexion SkyLight acceptée (2 janvier 2027)
 `_get_session_port` (29010) et `_connect_and_check` (29000, version 600.0) répondus ; formats lus par désassemblage des stubs. Notes envoie ensuite 32006, 32000 (100 octets, complexe) et 34003.
 Méthode pour chaque nouveau message : identifiant dans le journal, stub dans SkyLight (`outils/symbole.py`), format de réponse, ajout dans `serveur/fenetres.c`.
+
+### Dialogue SkyLight (2 janvier 2027)
+Répondus dans `serveur/fenetres.c`, formats lus par désassemblage : 29010, 29000, 32006 (mémoire des événements), 34006 (état des écrans), 34003 (bloc vide), 32000 (mémoire de session, port de connexion, identifiant à l’octet 0x3c), 30378 (succès).
+Les zones partagées sont à zéro : aucun écran n’est encore décrit. Prochain pas : traiter les messages suivants du journal, puis décrire un écran et créer la surface Wayland.
