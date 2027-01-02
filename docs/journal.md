@@ -84,3 +84,7 @@ Prochaines étapes :
 `serveur/fenetres.c` enregistre `com.apple.windowserver` et `.active` ; Notes lui envoie les messages MIG 29010 puis 29000 (24 octets) et recommence après `MIG_BAD_ID`. Prochain pas : lire les stubs MIG de SkyLight pour répondre à ces deux messages.
 
 Le plantage de déroulement vient du gestionnaire de `_dispatch_client_callout` (valeur non canonique) : une exception sortant d’un bloc `dispatch` est fatale de toute façon, il masque seulement son message.
+
+### Connexion SkyLight acceptée (2 janvier 2027)
+`_get_session_port` (29010) et `_connect_and_check` (29000, version 600.0) répondus ; formats lus par désassemblage des stubs. Notes envoie ensuite 32006, 32000 (100 octets, complexe) et 34003.
+Méthode pour chaque nouveau message : identifiant dans le journal, stub dans SkyLight (`outils/symbole.py`), format de réponse, ajout dans `serveur/fenetres.c`.
