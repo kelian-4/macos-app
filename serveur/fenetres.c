@@ -161,6 +161,33 @@ static void repondre_etat_ecrans(const mach_msg_header_t *d) {
     envoyer(&r.h);
 }
 
+#pragma pack(push, 4)
+// Réponse à _CASRegisterClient (40202), lue dans le stub de QuartzCore. Chaîne vide.
+typedef struct {
+    mach_msg_header_t h;
+    mach_msg_body_t corps;
+    mach_msg_port_descriptor_t ports[2];
+    NDR_record_t ndr;
+    unsigned a, b;
+    unsigned chaine_debut, chaine_longueur;
+    unsigned c;
+} reponse_client_ca;
+#pragma pack(pop)
+
+static void repondre_client_ca(const mach_msg_header_t *d, mach_port_t lot) {
+    reponse_client_ca r = {0};
+    entete(&r.h, d, sizeof r);
+    r.corps.msgh_descriptor_count = 2;
+    for (int i = 0; i < 2; i++) {
+        r.ports[i].name = port_servi(lot);
+        r.ports[i].disposition = MACH_MSG_TYPE_COPY_SEND;
+        r.ports[i].type = MACH_MSG_PORT_DESCRIPTOR;
+    }
+    r.ndr = NDR_record;
+    r.a = r.b = 1;  // identifiant du client : rôle exact à confirmer
+    envoyer(&r.h);
+}
+
 int main(void) {
     const char *noms[] = {"com.apple.windowserver", "com.apple.windowserver.active", "com.apple.CARenderServer"};
     mach_port_t lot = MACH_PORT_NULL;
@@ -190,6 +217,7 @@ int main(void) {
         }
         if (in.h.msgh_id == 34003) { repondre_bloc(&in.h); continue; }  // état des écrans
         if (in.h.msgh_id == 34006) { repondre_etat_ecrans(&in.h); continue; }  // initDisplayState
+        if (in.h.msgh_id == 40202) { repondre_client_ca(&in.h, lot); continue; }  // _CASRegisterClient
         mig_reply_error_t rep = {0};
         rep.Head.msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(in.h.msgh_bits), 0);
         rep.Head.msgh_remote_port = in.h.msgh_remote_port;
