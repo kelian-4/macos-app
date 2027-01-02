@@ -127,14 +127,15 @@ static size_t etat_un_ecran(unsigned char *t) {
 }
 
 static void repondre_bloc(const mach_msg_header_t *d) {
-    static unsigned char etat[512];
+    static unsigned char etat[4096];
     reponse_bloc r = {0};
     entete(&r.h, d, sizeof r);
     r.corps.msgh_descriptor_count = 1;
     r.bloc.type = MACH_MSG_OOL_DESCRIPTOR;
     r.bloc.copy = MACH_MSG_VIRTUAL_COPY;
     r.bloc.address = etat;
-    r.bloc.size = r.compte = (unsigned)etat_un_ecran(etat);
+    etat_un_ecran(etat);
+    r.bloc.size = r.compte = sizeof etat;  // zéros au-delà : le désérialiseur lit plus loin
     r.ndr = NDR_record;
     envoyer(&r.h);
 }
