@@ -2,5 +2,5 @@
 <plist version="1.0"><dict>
 <key>Label</key><string>nous.fenetres</string>
 <key>ProgramArguments</key><array><string>/usr/local/bin/fenetres</string></array>
-<key>MachServices</key><dict><key>com.apple.windowserver</key><true/><key>com.apple.windowserver.active</key><true/></dict>
+<key>MachServices</key><dict><key>com.apple.windowserver</key><true/><key>com.apple.windowserver.active</key><true/><key>com.apple.CARenderServer</key><true/></dict>
 </dict></plist>

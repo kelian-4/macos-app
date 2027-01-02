@@ -98,3 +98,12 @@ Les zones partagées sont à zéro : aucun écran n’est encore décrit. Procha
 - Résultat C++ : vecteur à +0x28/+0x30, éléments de 312 octets ; `SLSGetDisplayList` lit les identifiants aux octets 296 à 311 de chaque élément.
 - Appelants : `SLSGetDisplayList`, `initDisplayState`, les fonctions « seed ».
 Prochain pas : lire le désérialiseur après l’appel à `CFDataCreateWithBytesNoCopy` pour produire un écran. Autre voie à comparer : interposer `SLSGetDisplayList` et ses voisines dans le processus.
+
+### Écran accepté, arrêt sur les polices (2 janvier 2027)
+- Le bloc 34003 avec un écran (listes vides, complété de zéros) est désérialisé sans erreur ; `32000` suit. La valeur des champs de l’écran (dimensions, identifiant) reste à établir.
+- Notes envoie ensuite `XTRendezvous` à `fontd` (`com.apple.fonts`) et attend. Ajout local d’une partie de `/System/Library/Fonts` : l’attente reste. Prochain pas : vérifier ce que `fontd` fait de la demande.
+- Les démarrages sont parfois instables (`coreservicesd`, `runningboardd` en échec) : l’état laissé dans la racine par les arrêts brutaux en est une cause vérifiée.
+
+### Polices (2 janvier 2027)
+`fontd` sortait faute de son profil `com.apple.fontd.sb` ; ATS.framework et les profils de bac à sable ajoutés au complément. Il répond maintenant à `XTRendezvous` et Notes reçoit la liste des polices.
+Notes attend ensuite sans plantage ; le point de blocage reste à identifier. Aucun message nouveau vers le serveur de fenêtres après 32000.
