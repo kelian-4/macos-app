@@ -109,12 +109,32 @@ static mach_port_t memoire_partagee(vm_size_t taille) {
     return entree;
 }
 
-// Bloc hors message vide.
-static void repondre_bloc_vide(const mach_msg_header_t *d) {
+// État des écrans, format de docs/etat_ecrans.md : un écran, listes vides.
+static size_t etat_un_ecran(unsigned char *t) {
+    size_t n = 0;
+#define U32(v) do { unsigned x = (v); memcpy(t + n, &x, 4); n += 4; } while (0)
+    U32(1);                 // graine
+    U32(0); U32(0);         // u64
+    U32(0); U32(0); U32(0); U32(0); U32(1);
+    U32(1);                 // nombre d’écrans
+    U32(1);                 // premier champ de l’écran (supposé : identifiant)
+    for (int i = 1; i < 15; i++) U32(0);
+    memset(t + n, 0, 36); n += 36;
+    U32(0); U32(0); U32(0); // le dernier : nombre de modes
+    U32(0);                 // seconde liste
+#undef U32
+    return n;
+}
+
+static void repondre_bloc(const mach_msg_header_t *d) {
+    static unsigned char etat[512];
     reponse_bloc r = {0};
     entete(&r.h, d, sizeof r);
     r.corps.msgh_descriptor_count = 1;
     r.bloc.type = MACH_MSG_OOL_DESCRIPTOR;
+    r.bloc.copy = MACH_MSG_VIRTUAL_COPY;
+    r.bloc.address = etat;
+    r.bloc.size = r.compte = (unsigned)etat_un_ecran(etat);
     r.ndr = NDR_record;
     envoyer(&r.h);
 }
@@ -167,7 +187,7 @@ int main(void) {
             repondre_deux_ports(&in.h, memoire_partagee(1 << 20), port_servi(lot), 64);
             continue;
         }
-        if (in.h.msgh_id == 34003) { repondre_bloc_vide(&in.h); continue; }  // état des écrans
+        if (in.h.msgh_id == 34003) { repondre_bloc(&in.h); continue; }  // état des écrans
         if (in.h.msgh_id == 34006) { repondre_etat_ecrans(&in.h); continue; }  // initDisplayState
         mig_reply_error_t rep = {0};
         rep.Head.msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(in.h.msgh_bits), 0);
