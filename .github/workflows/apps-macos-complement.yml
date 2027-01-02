@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [apps-macos-systeme]
-    paths: [.github/workflows/apps-macos-complement.yml, outils/extraire_services.py, outils/services.txt, "tests/exception/**"]
+    paths: [.github/workflows/apps-macos-complement.yml, outils/extraire_services.py, outils/services.txt, "tests/exception/**", "serveur/**"]
 
 permissions:
   contents: write
@@ -45,7 +45,9 @@ jobs:
           sudo cp /tmp/exc_cpp "$D/tests/"
           xcrun clang -arch x86_64 -framework Foundation -o /tmp/exc_objc tests/exception/objc.m 2>/tmp/err || { echo "::error::$(tr "\n" "|" </tmp/err)"; exit 1; }
           sudo cp /tmp/exc_objc "$D/tests/"
-          sudo ls -lR "$D" >> "$GITHUB_STEP_SUMMARY"
+          xcrun clang -arch x86_64 -o /tmp/fenetres serveur/fenetres.c 2>/tmp/err || { echo "::error::$(tr "\n" "|" </tmp/err)"; exit 1; }
+          sudo mkdir -p "$D/usr/local/bin"; sudo cp /tmp/fenetres "$D/usr/local/bin/"
+          sudo du -sh "$D" >> "$GITHUB_STEP_SUMMARY"
 
       - name: chiffrer et publier
         run: |
