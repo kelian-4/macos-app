@@ -77,7 +77,7 @@ static void repondre_deux_ports(const mach_msg_header_t *d, mach_port_t a, mach_
     entete(&r.h, d, taille);
     r.corps.msgh_descriptor_count = 2;
     mach_port_t p[2] = {a, b};
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 3; i++) {
         r.ports[i].name = p[i];
         r.ports[i].disposition = MACH_MSG_TYPE_COPY_SEND;
         r.ports[i].type = MACH_MSG_PORT_DESCRIPTOR;
@@ -162,7 +162,7 @@ static void repondre_etat_ecrans(const mach_msg_header_t *d) {
 }
 
 int main(void) {
-    const char *noms[] = {"com.apple.windowserver", "com.apple.windowserver.active"};
+    const char *noms[] = {"com.apple.windowserver", "com.apple.windowserver.active", "com.apple.CARenderServer"};
     mach_port_t lot = MACH_PORT_NULL;
     mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_PORT_SET, &lot);
     for (int i = 0; i < 2; i++) {
