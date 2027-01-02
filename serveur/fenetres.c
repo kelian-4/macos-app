@@ -5,6 +5,7 @@
 #include <mach/ndr.h>
 #include <servers/bootstrap.h>
 #include <stdio.h>
+#include <string.h>
 
 // Réponses lues dans les stubs MIG de SkyLight (macOS 26.7.3).
 #pragma pack(push, 4)
@@ -42,6 +43,78 @@ static void repondre_port(const mach_msg_header_t *d, mach_port_t lot, unsigned 
     mach_msg(&r.h, MACH_SEND_MSG, taille, 0, MACH_PORT_NULL, 0, MACH_PORT_NULL);
 }
 
+#pragma pack(push, 4)
+typedef struct {
+    mach_msg_header_t h;
+    mach_msg_body_t corps;
+    mach_msg_port_descriptor_t ports[2];
+    unsigned char suite[12];
+} reponse_deux_ports;
+
+typedef struct {
+    mach_msg_header_t h;
+    mach_msg_body_t corps;
+    mach_msg_ool_descriptor_t bloc;
+    NDR_record_t ndr;
+    unsigned compte;
+} reponse_bloc;
+#pragma pack(pop)
+
+static void entete(mach_msg_header_t *r, const mach_msg_header_t *d, unsigned taille) {
+    r->msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(d->msgh_bits), 0) | MACH_MSGH_BITS_COMPLEX;
+    r->msgh_remote_port = d->msgh_remote_port;
+    r->msgh_id = d->msgh_id + 100;
+    r->msgh_size = taille;
+}
+
+static void envoyer(mach_msg_header_t *r) {
+    kern_return_t e = mach_msg(r, MACH_SEND_MSG, r->msgh_size, 0, MACH_PORT_NULL, 0, MACH_PORT_NULL);
+    if (e != 0) dprintf(2, "fenetres: envoi id=%d r=0x%x\n", r->msgh_id, e);
+}
+
+static void repondre_deux_ports(const mach_msg_header_t *d, mach_port_t a, mach_port_t b, unsigned taille) {
+    reponse_deux_ports r = {0};
+    entete(&r.h, d, taille);
+    r.corps.msgh_descriptor_count = 2;
+    mach_port_t p[2] = {a, b};
+    for (int i = 0; i < 2; i++) {
+        r.ports[i].name = p[i];
+        r.ports[i].disposition = MACH_MSG_TYPE_COPY_SEND;
+        r.ports[i].type = MACH_MSG_PORT_DESCRIPTOR;
+    }
+    memcpy(r.suite, &NDR_record, sizeof NDR_record);
+    envoyer(&r.h);
+}
+
+// Droit d’envoi vers un port que nous servons.
+static mach_port_t port_servi(mach_port_t lot) {
+    mach_port_t p = nouveau_port(lot);
+    mach_port_insert_right(mach_task_self(), p, p, MACH_MSG_TYPE_MAKE_SEND);
+    return p;
+}
+
+// Zone de mémoire partagée, rendue sous forme de port d’entrée mémoire.
+static mach_port_t memoire_partagee(vm_size_t taille) {
+    vm_address_t zone = 0;
+    memory_object_size_t n = taille;
+    mach_port_t entree = MACH_PORT_NULL;
+    kern_return_t a = vm_allocate(mach_task_self(), &zone, taille, VM_FLAGS_ANYWHERE);
+    kern_return_t b = mach_make_memory_entry_64(mach_task_self(), &n, zone, VM_PROT_READ | VM_PROT_WRITE,
+                                                &entree, MACH_PORT_NULL);
+    dprintf(2, "fenetres: memoire partagee r=%d/%d port=0x%x\n", a, b, entree);
+    return entree;
+}
+
+// Bloc hors message vide.
+static void repondre_bloc_vide(const mach_msg_header_t *d) {
+    reponse_bloc r = {0};
+    entete(&r.h, d, sizeof r);
+    r.corps.msgh_descriptor_count = 1;
+    r.bloc.type = MACH_MSG_OOL_DESCRIPTOR;
+    r.ndr = NDR_record;
+    envoyer(&r.h);
+}
+
 int main(void) {
     const char *noms[] = {"com.apple.windowserver", "com.apple.windowserver.active"};
     mach_port_t lot = MACH_PORT_NULL;
@@ -60,6 +133,15 @@ int main(void) {
         if (in.h.msgh_remote_port == MACH_PORT_NULL) { mach_msg_destroy(&in.h); continue; }
         if (in.h.msgh_id == 29010) { repondre_port(&in.h, lot, 40); continue; }  // _get_session_port
         if (in.h.msgh_id == 29000) { repondre_port(&in.h, lot, 60); continue; }  // _connect_and_check
+        if (in.h.msgh_id == 32006) {  // _CGSGetEventShmem
+            repondre_deux_ports(&in.h, memoire_partagee(65536), memoire_partagee(65536), 52);
+            continue;
+        }
+        if (in.h.msgh_id == 32000) {  // _SLSNewConnection
+            repondre_deux_ports(&in.h, port_servi(lot), port_servi(lot), 64);
+            continue;
+        }
+        if (in.h.msgh_id == 34003) { repondre_bloc_vide(&in.h); continue; }  // état des écrans
         mig_reply_error_t rep = {0};
         rep.Head.msgh_bits = MACH_MSGH_BITS(MACH_MSGH_BITS_REMOTE(in.h.msgh_bits), 0);
         rep.Head.msgh_remote_port = in.h.msgh_remote_port;
