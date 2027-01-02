@@ -83,6 +83,10 @@ static void repondre_deux_ports(const mach_msg_header_t *d, mach_port_t a, mach_
         r.ports[i].type = MACH_MSG_PORT_DESCRIPTOR;
     }
     memcpy(r.suite, &NDR_record, sizeof NDR_record);
+    // 32000 : l’identifiant de connexion suit le NDR (octet 0x3c) et ne doit pas être nul.
+    static unsigned prochaine_connexion = 0x1000;
+    unsigned cid = ++prochaine_connexion;
+    if (d->msgh_id == 32000) memcpy(r.suite + 8, &cid, sizeof cid);
     envoyer(&r.h);
 }
 
