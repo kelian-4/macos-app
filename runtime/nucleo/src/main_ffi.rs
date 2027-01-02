@@ -4300,6 +4300,16 @@ extern "C" fn on_sigsegv(sig: c_int, si: *mut c_void, v: *mut c_void) {
             fault_addr as usize as *const c_void,
             rip,
         );
+        // Registres utiles et haut du cadre : dans libunwind, [rbp-0x68..-0x50] décrit
+        // la fonction en cours de déroulement (début, fin, LSDA, gestionnaire).
+        let g = v.cast::<u8>().add(UC_GREGS_OFF).cast::<u64>();
+        let (rax, rbp) = (g.add(13).read(), g.add(10).read());
+        logf_(c"    registres rax=0x%llx rbp=0x%llx\n".as_ptr(), rax, rbp);
+        if rbp > 0x10000 && rbp & 7 == 0 {
+            let c = (rbp - 0x68) as *const [u64; 4];
+            let c = c.read();
+            logf_(c"    cadre debut=0x%llx fin=0x%llx lsda=0x%llx perso=0x%llx\n".as_ptr(), c[0], c[1], c[2], c[3]);
+        }
         diag_crash(v);
         diag_dump_threads();
         _exit(139);

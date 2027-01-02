@@ -17,3 +17,7 @@ for nom in pathlib.Path(__file__).with_name("services.txt").read_text().split():
             break
     else:
         print("service absent :", nom)
+
+# Nos propres services (ils remplacent ceux de macOS qu’on ne lance pas).
+for source in (pathlib.Path(__file__).parent.parent / "serveur").glob("*.plist"):
+    (actifs / source.name).write_bytes(source.read_bytes())
