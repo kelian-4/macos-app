@@ -107,3 +107,8 @@ Prochain pas : lire le désérialiseur après l’appel à `CFDataCreateWithByte
 ### Polices (2 janvier 2027)
 `fontd` sortait faute de son profil `com.apple.fontd.sb` ; ATS.framework et les profils de bac à sable ajoutés au complément. Il répond maintenant à `XTRendezvous` et Notes reçoit la liste des polices.
 Notes attend ensuite sans plantage ; le point de blocage reste à identifier. Aucun message nouveau vers le serveur de fenêtres après 32000.
+
+### CoreAnimation atteint (2 janvier 2027)
+Avec plus de temps, Notes dépasse les polices et cherche `com.apple.CARenderServer`. Enregistré dans `serveur/fenetres.c` : premier message reçu, id 40202 (108 octets).
+Restent aussi : une erreur de `containermanagerd` sur le groupe `group.com.apple.notes`.
+Prochain pas : lire dans QuartzCore le format de 40202 et y répondre.
